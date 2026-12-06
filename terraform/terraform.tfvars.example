@@ -1,0 +1,2 @@
+# Supply your actual settings locally, never commit them.
+# Set TF_VAR_pihole_password in the shell.
