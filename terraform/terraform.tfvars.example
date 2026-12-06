@@ -1,2 +1,3 @@
-# Supply your actual settings locally, never commit them.
-# Set TF_VAR_pihole_password in the shell.
+# Do not put real network identifiers or secrets in this public example.
+# Supply the verified immutable image reference through TF_VAR_pihole_image.
+# Supply the admin password through TF_VAR_pihole_password.

@@ -1,83 +1,62 @@
 # Home Lab Platform
 
-A public, security-focused platform engineering learning project using **Docker**, **Terraform**, **GitHub Actions** and **Pi-hole**.
+A public, security-focused platform engineering learning project using Docker, Terraform, GitHub Actions and Pi-hole.
 
-> **Status:** Infrastructure scaffold only. No hardware provisioned, services deployed or network configuration changed.
+> **Status:** Infrastructure scaffold only. Nothing is deployed and no home network configuration has been changed.
 
 ## Architecture
 
 ```text
-GitHub pull request -> Terraform CI (format / init / validate)
-                                |
-                         reviewed deployment
-                                |
-                        Linux container host
-                                |
-                           Docker Engine
-                                |
-                         Pi-hole DNS service
-                                |
-                      Local network clients
+GitHub PR --> Terraform validation + Trivy scan
+                           |
+                     manual review
+                           |
+                   Linux Docker host
+                           |
+                    Pi-hole DNS
+                           |
+                   trusted LAN clients
 ```
 
-The existing network gateway retains DHCP and routing. DNS changes will first be tested on a single client. No network identifiers, provider details, device names or addresses are stored in this public repository.
+The existing network gateway handles DHCP and routing. DNS changes will first be tested on a single client. Actual network details are kept outside this repository.
 
 ## Prerequisites
+- Trusted Linux host with Docker Engine and Terraform >= 1.6.
+- Available TCP/UDP port 53 and TCP port 8080.
+- Verified immutable Pi-hole image digest for the host architecture.
 
-- An always-on Linux host with Docker Engine and Terraform >= 1.6.
-- Wired networking and a stable local address configured **outside this repository**.
-- Free TCP/UDP port 53 and TCP port 8080. Resolve any host DNS service conflicts before deploying.
-- A verified, pinned Pi-hole image release.
+## Deployment preparation
 
-## Layout
+1. Install Terraform and Docker Engine locally on a trusted host.
+2. Verify the target Pi-hole image digest from the publisher and set `TF_VAR_pihole_image` to `pihole/pihole@sha256:<verified-64-character-digest>`.
+3. Set `TF_VAR_pihole_password` in your shell, without storing it in Git.
+4. Run `terraform init`, review and commit `.terraform.lock.hcl`, then run `terraform fmt -check`, `terraform validate` and `terraform plan`.
+5. Check firewall behavior and DNS port conflicts before applying.
+6. Test one client before changing network-wide DNS. The admin UI uses `http://<HOST_LAN_IP>:8080/admin/`.
 
-- `terraform/`: Docker provider, Pi-hole container and persistent storage.
-- `.github/workflows/terraform-validate.yml`: non-deploying pull request validation.
-- `.gitignore`: excludes state, credentials and local environment files.
+**Security:** Terraform state may include sensitive values. Protect it with restrictive permissions and secure backups. Never expose Docker's socket, DNS or the admin UI publicly.
 
-## Deployment (only after reviewing host and network security)
-
-1. Install Docker Engine and Terraform on the trusted Linux host.
-2. Check host port availability and ensure DNS/admin ports are accessible only from the trusted local network.
-3. Verify the configured container image version.
-4. From `terraform/`, run:
-
-```bash
-read -rsp 'Pi-hole admin password: ' TF_VAR_pihole_password; echo
-export TF_VAR_pihole_password
-terraform init
-terraform fmt -check
-terraform validate
-terraform plan
-terraform apply
-unset TF_VAR_pihole_password
-```
-
-5. Open the admin UI at `http://<HOST_LAN_IP>:8080/admin/` and test DNS against the host from **one client** before wider rollout.
-
-## Security principles
-
-- **No personal infrastructure details in public Git:** no ISP, router model, public IP, LAN subnets, hostnames, MAC addresses, serial numbers or network diagrams that reveal the actual topology.
-- **No secrets in Git:** credentials and tokens must not appear in files, commit history, workflow logs or PR descriptions.
-- **Protect Terraform state:** sensitive inputs can be stored in state even when marked sensitive; keep state private and securely backed up.
-- **Limit network exposure:** never forward DNS or the Pi-hole admin interface to the internet.
-- **Treat Docker privileges as privileged access:** do not expose the Docker socket over unauthenticated TCP or to untrusted CI jobs.
-- **Least-privilege CI:** GitHub Actions performs validation only. Deployments will require explicit approvals and a restricted runner.
-- **Recovery first:** preserve a documented way to restore the original DNS configuration before changing network-wide settings.
-- **Separate configuration:** local infrastructure details belong in ignored local files or a private secret store, not this public repository.
+## CI security
+- GitHub Actions validates Terraform and runs Trivy against Terraform configuration.
+- Trivy blocks HIGH and CRITICAL findings.
+- GitHub Actions dependencies should use immutable commit SHAs. The Trivy action tag in this draft must be replaced with a verified SHA **before merging**.
+- No automatic `terraform apply` or deployment credentials are configured.
+- Provider lockfile generation is pending; CI uses `-lockfile=readonly` and will not pass until a reviewed lockfile is committed.
 
 ## Roadmap
+- [x] Terraform and Docker scaffold
+- [x] Security-first README
+- [x] Draft Trivy configuration scan
+- [ ] Verify and pin Trivy action commit SHA
+- [ ] Generate and commit Terraform provider lockfile
+- [ ] Verify Pi-hole image digest for host architecture
+- [ ] Validate CI and remediate findings
+- [ ] Deploy to a trusted Linux host
+- [ ] Add backups, monitoring and approved deployments
 
-- [x] Create repository and Terraform foundation
-- [x] Add static validation workflow
-- [ ] Prepare and harden Linux host
-- [ ] Verify image tag and DNS port availability
-- [ ] Test Pi-hole DNS on one client
-- [ ] Add monitoring, backup and restore
-- [ ] Add approval-gated deployments
-- [ ] Validate recovery before network-wide rollout
+See [SECURITY.md](SECURITY.md) for the security and dependency policy.
 
 ## References
-
 - https://docs.pi-hole.net/docker/
 - https://registry.terraform.io/providers/kreuzwerker/docker/latest/docs
+- https://trivy.dev/latest/
