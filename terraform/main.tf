@@ -12,6 +12,14 @@ resource "docker_container" "pihole" {
   image   = docker_image.pihole.image_id
   restart = "unless-stopped"
 
+  healthcheck {
+    test         = ["CMD-SHELL", "pihole status | grep -q 'DNS service is running'"]
+    interval     = "30s"
+    timeout      = "10s"
+    retries      = 3
+    start_period = "60s"
+  }
+
   env = [
     "TZ=${var.timezone}",
     "FTLCONF_webserver_api_password=${var.pihole_password}",

@@ -36,21 +36,26 @@ The existing network gateway handles DHCP and routing. DNS changes will first be
 
 **Security:** Terraform state may include sensitive values. Protect it with restrictive permissions and secure backups. Never expose Docker's socket, DNS or the admin UI publicly.
 
+## Container health check
+
+The Docker container declares a health check that tests Pi-hole's reported DNS service status. This is a starting point only: confirm the command and output against the selected Pi-hole v6 image before deploying. Docker health status provides visibility but does not itself restart an unhealthy container; separate monitoring and recovery are planned.
+
 ## CI security
 - GitHub Actions validates Terraform and runs Trivy against Terraform configuration.
 - Trivy blocks HIGH and CRITICAL findings.
-- GitHub Actions dependencies should use immutable commit SHAs. The Trivy action tag in this draft must be replaced with a verified SHA **before merging**.
+- GitHub Actions dependencies should use immutable commit SHAs. The Trivy action is pinned to a reviewed commit SHA.
 - No automatic `terraform apply` or deployment credentials are configured.
-- Provider lockfile generation is pending; CI uses `-lockfile=readonly` and will not pass until a reviewed lockfile is committed.
+- The Docker provider lockfile is committed and CI uses `-lockfile=readonly` to reject unexpected changes.
 
 ## Roadmap
 - [x] Terraform and Docker scaffold
 - [x] Security-first README
 - [x] Draft Trivy configuration scan
-- [ ] Verify and pin Trivy action commit SHA
-- [ ] Generate and commit Terraform provider lockfile
-- [ ] Verify Pi-hole image digest for host architecture
+- [x] Pin Trivy action commit SHA
+- [x] Generate and commit Terraform provider lockfile
+- [ ] Verify Pi-hole image digest for host architecture (required before apply)
 - [ ] Validate CI and remediate findings
+- [ ] Test container health check against the selected Pi-hole image
 - [ ] Deploy to a trusted Linux host
 - [ ] Add backups, monitoring and approved deployments
 
