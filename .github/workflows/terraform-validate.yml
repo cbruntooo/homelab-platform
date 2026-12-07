@@ -21,7 +21,7 @@ jobs:
         run: terraform fmt -check -recursive
       - name: Initialise without backend
         working-directory: terraform
-        run: terraform init -backend=false -input=false
+        run: terraform init -backend=false -input=false -lockfile=readonly
       - name: Validate Terraform
         working-directory: terraform
         run: terraform validate
